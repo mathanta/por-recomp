@@ -7,7 +7,7 @@ ALLOWED = {'.cpp', '.h', '.py', '.md', '.txt', '.patch', '.toml', '.cmd', '.ps1'
 NAMES = {'.gitignore', '.gitattributes', 'LICENSE', 'NOTICE'}
 bad = []
 for p in ROOT.rglob('*'):
-    if not p.is_file() or '.git' in p.relative_to(ROOT).parts:
+    if not p.is_file() or {'.git', '__pycache__'} & set(p.relative_to(ROOT).parts):
         continue
     rel = str(p.relative_to(ROOT))
     if p.suffix not in ALLOWED and p.name not in NAMES:

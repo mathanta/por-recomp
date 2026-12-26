@@ -1,6 +1,7 @@
 # Button pictures for each controller family: a dark face, told apart by the mark on it.
 from PIL import Image, ImageDraw, ImageFont
-F='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+import os
+F=os.environ.get('POR_FONT','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
 STYLES=('xbox','ps','nintendo','keyboard')
 DARK, EDGE, WHITE = (45,46,54,255), (15,10,10,255), (255,255,255,255)
 XBOX={'A':(110,205,80),'B':(240,95,70),'X':(90,160,245),'Y':(250,205,60)}

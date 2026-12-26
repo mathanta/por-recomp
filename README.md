@@ -7,8 +7,10 @@ No game files are included.
 2. Double-click `setup.cmd`.
 3. Pick your disc file, press Install if tools are missing, then Build, then Play.
 
-Needs 64-bit Windows 10 or 11, an internet connection and several GB of free space.
+Needs 64-bit Windows 10 or 11, a graphics card with Vulkan, an internet connection and about
+30 GB of free space. Setup makes the HD textures, portraits, movies, button pictures and menu
+from your own disc, so the first build takes a few hours.
 
-Status: early. Some port menu art and controller button pictures are not produced by setup yet.
+Uses Real-ESRGAN (BSD-3), decomp-toolkit, FFmpeg and the DejaVu fonts, downloaded during setup.
 
 Non-commercial use only (see `NOTICE`).

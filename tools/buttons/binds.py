@@ -21,12 +21,12 @@ def wide(style, b, w, h):
     return padart.bumper(OTHER[style][b], w, h, (0.04, 0.16, 0.96, 0.84))
 def save(im, path): open(path, 'wb').write(im.convert('RGBA').tobytes())
 for style in ('xbox', 'ps', 'nintendo'):
-    out = f'{ROOT}/tools/buttons/out/{style}/bind'; os.makedirs(out, exist_ok=True)
+    out = os.environ['POR_OUT'] + f'/{style}/bind'; os.makedirs(out, exist_ok=True)
     for b in (0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 100, 101):
         save(disc(style, b, 192), f'{out}/d192_{b}'); save(disc(style, b, 128), f'{out}/d128_{b}')
         save(centred(disc(style, b, 88), 96, 96), f'{out}/c96_{b}')
         save(wide(style, b, 192, 96), f'{out}/w192_{b}'); save(wide(style, b, 384, 192), f'{out}/w384_{b}')
-    sheets = sorted(glob.glob(f'{ROOT}/run/guide/sheets/*.dds'))
+    sheets = sorted(glob.glob(os.environ['POR_RUN'] + '/guide/sheets/*.png'))
     cell = lambda f: np.asarray(Image.open(f).convert('RGBA').crop((672, 96, 768, 192)), np.float32)
     cells = [cell(f) for f in sheets]
     base = min(cells, key=lambda c: c[..., :3][c[..., 3] > 128].mean())
@@ -37,14 +37,14 @@ for style in ('xbox', 'ps', 'nintendo'):
             w.write(f'{os.path.basename(f)[:-4]}.png {wash:.4f}\n')
     print(style, len(sheets), 'sheets')
 # Words as white pictures, the long A ones also stacked: the Nintendo set already is exactly that.
-words = f'{ROOT}/tools/buttons/out/bind_words'; os.makedirs(words, exist_ok=True)
+words = os.environ['POR_OUT'] + '/bind_words'; os.makedirs(words, exist_ok=True)
 stacked = ('08b0201fa5ca8474', '7e2e55e322fb8684', '4bb13436993d72d9')
-for f in glob.glob(f'{ROOT}/tools/buttons/out/nintendo/*_14.png'):
+for f in glob.glob(os.environ['POR_OUT'] + '/nintendo/*_14.png'):
     h = os.path.basename(f).split('_')[2]; im = Image.open(f).convert('RGBA')
     if h not in stacked:
         im.save(f'{words}/{os.path.basename(f)}'); continue
     im.save(f'{words}/stacked_{os.path.basename(f)}')
-    src = glob.glob(f'{ROOT}/run/labels/*_{h}_14.*')[0]
+    src = glob.glob(os.environ['POR_RUN'] + f'/labels/*_{h}_14.*')[0]
     a = np.asarray(Image.open(src).convert('RGBA'), np.float32); v = a[..., :3].max(2)
     lo, hi = np.percentile(v[a[..., 3] > 128], (5, 95)); v = np.clip((v-lo)/(hi-lo), 0, 1)*245
     Image.fromarray(np.dstack([v, v, v, a[..., 3]]).astype(np.uint8), 'RGBA').save(f'{words}/{os.path.basename(f)}')

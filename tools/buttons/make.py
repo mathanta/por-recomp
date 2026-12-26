@@ -1,11 +1,12 @@
 # Xbox-style pictures for the control guide's X, Y and Z, named for the texture loader.
 import os, sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets'))
 from tpl import images
 from xx import xxh64
 from PIL import Image, ImageDraw, ImageFont
 import padart, os
-STYLE=sys.argv[1]; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out',STYLE,''); os.makedirs(OUT,exist_ok=True)
-F='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+STYLE=sys.argv[1]; OUT=os.path.join(os.environ['POR_OUT'],STYLE,''); os.makedirs(OUT,exist_ok=True)
+F=padart.F
 S=8
 def text(d,cx,cy,t,size,fill,edge):
     d.text((cx,cy),t,font=ImageFont.truetype(F,size),fill=fill,anchor='mm',stroke_width=S//2+2,stroke_fill=edge)
@@ -40,7 +41,7 @@ import numpy as np
 from PIL import ImageFilter
 CENTRE={'A':(96,88),'B':(120,66),'X':(72,66),'Y':(96,44)}
 if STYLE=='nintendo': CENTRE={k:(x+padart.NINTENDO_DX,y) for k,(x,y) in CENTRE.items()}
-for rel,i,name,raw,w,h,fmt,pal in textures():
+for rel,i,name,raw,w,h,fmt,pal in textures(os.path.join(os.environ['POR_GAME'],'files')):
     if rel!='window/ctrlinfo.cms' or (i>3 and i!=7): continue
     if i==0:
         a=decode(raw,w,h,fmt,pal)[...,0].astype(np.float32)

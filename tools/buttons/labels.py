@@ -17,18 +17,18 @@ for style, colors in COLORS.items():
     n = 0
     for letter, color in colors.items():
         for h in WORDS[letter]:
-            f, = glob.glob(f'{ROOT}/run/labels/*_{h}_14.*')
+            f, = glob.glob(f"{os.environ['POR_RUN']}/labels/*_{h}_14.*")
             a = np.asarray(Image.open(f).convert('RGBA'), np.float32)
             v = a[..., :3].max(2)
             lo, hi = np.percentile(v[a[..., 3] > 128], (5, 95))  # outline to near black, as on the grey words
             v = np.clip((v - lo) / (hi - lo), 0, 1)
             out = np.dstack([v[..., None] * np.array(color, np.float32), a[..., 3]])
-            Image.fromarray(out.astype(np.uint8), 'RGBA').save(f'{ROOT}/tools/buttons/out/{style}/{os.path.basename(f)[:-4]}.png'); n += 1
+            Image.fromarray(out.astype(np.uint8), 'RGBA').save(f"{os.environ['POR_OUT']}/{style}/{os.path.basename(f)[:-4]}.png"); n += 1
     print(style, n, 'words')
 
 # Nintendo's long A words go on two lines beside the button: the words cut apart and stacked, never resized.
 for h, wide in (('08b0201fa5ca8474', 72), ('7e2e55e322fb8684', 88), ('4bb13436993d72d9', 72)):
-    f, = glob.glob(f'{ROOT}/tools/buttons/out/nintendo/*_{h}_14.png')
+    f, = glob.glob(f"{os.environ['POR_OUT']}/nintendo/*_{h}_14.png")
     im = Image.open(f).convert('RGBA'); k = im.width // wide
     ink = np.asarray(im)[..., 3] > 60
     cols = np.flatnonzero(ink.any(0)); gaps = np.flatnonzero(np.diff(cols) > 1)

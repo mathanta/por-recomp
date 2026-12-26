@@ -3,7 +3,7 @@ param([Parameter(Mandatory = $true)][string]$Disc)
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Steps = 9
+$Steps = 13
 $script:Step = 0
 
 function Step($name) { $script:Step++; Write-Output "STEP $($script:Step)/${Steps}: $name" }
@@ -24,6 +24,36 @@ function Get-Source($dir, $url, $commit, $patch) {
     Run git @('-C', $dir, 'clean', '-fdq', '-e', 'build', '-e', 'third_party')
     Run git @('-C', $dir, 'apply', '--whitespace=nowarn', $patch)
     Set-Content $done $want
+}
+
+# Download a file once, and refuse it unless it is exactly the expected one.
+function Get-Checked($url, $path, $hash) {
+    if (Test-Path $path) { return }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = 'SilentlyContinue'
+    Invoke-WebRequest -UseBasicParsing -OutFile "$path.tmp" $url
+    if ((Get-FileHash "$path.tmp").Hash -ne $hash) { throw "The download from $url does not match the expected file." }
+    Move-Item "$path.tmp" $path
+}
+
+# The upscaler, the button lettering font and a private Python with the libraries the art steps use.
+function Get-ArtTools {
+    $upscaler = Join-Path $Root 'out\upscaler'
+    Get-Checked 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip' "$upscaler.zip" 'ABC02804E17982A3BE33675E4D471E91EA374E65B70167ABC09E31ACB412802D'
+    if (-not (Test-Path $upscaler)) { Expand-Archive "$upscaler.zip" $upscaler }
+    $fonts = Join-Path $Root 'out\fonts'
+    Get-Checked 'https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip' "$fonts.zip" '7576310B219E04159D35FF61DD4A4EC4CDBA4F35C00E002A136F00E96A908B0A'
+    if (-not (Test-Path $fonts)) { Expand-Archive "$fonts.zip" $fonts }
+    $python = Join-Path $Root 'out\venv\Scripts\python.exe'
+    if (-not (Test-Path $python)) { Run py @('-3', '-m', 'venv', 'out\venv') }
+    Run $python @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', 'numpy', 'pillow', 'scipy')
+    foreach ($tool in 'ffmpeg', 'ffprobe') {
+        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool was not found." }
+    }
+    $env:POR_UPSCALER = Join-Path $upscaler 'realesrgan-ncnn-vulkan.exe'
+    $env:POR_FONT = Join-Path $fonts 'dejavu-fonts-ttf-2.37\ttf\DejaVuSans-Bold.ttf'
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+    return $python
 }
 
 # Put the Visual Studio compiler, CMake and Ninja on the path.
@@ -47,15 +77,11 @@ try {
 
     Step 'Checking tools'
     Enter-Compiler
+    New-Item -ItemType Directory -Force (Join-Path $Root 'out') | Out-Null
     $dtk = Join-Path $Root 'out\dtk.exe'
-    if (-not (Test-Path $dtk)) {
-        New-Item -ItemType Directory -Force (Join-Path $Root 'out') | Out-Null
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest -UseBasicParsing -OutFile "$dtk.tmp" 'https://github.com/encounter/decomp-toolkit/releases/download/v1.9.1/dtk-windows-x86_64.exe'
-        if ((Get-FileHash "$dtk.tmp").Hash -ne '1782C628BBD13DC4ECD831AB33D96D5C818E7331942A89A7D344BFD148C78F6A') { throw 'The downloaded disc tool does not match the expected file.' }
-        Move-Item "$dtk.tmp" $dtk
-    }
+    Get-Checked 'https://github.com/encounter/decomp-toolkit/releases/download/v1.9.1/dtk-windows-x86_64.exe' $dtk '1782C628BBD13DC4ECD831AB33D96D5C818E7331942A89A7D344BFD148C78F6A'
+    $output = @(Get-ArtTools)
+    $python = $output[-1]
 
     Step 'Reading your disc'
     $dol = Join-Path $Root 'game\sys\main.dol'
@@ -125,14 +151,17 @@ try {
     Get-ChildItem build -Recurse -Filter *.dll | Copy-Item -Destination play -Force
     Copy-Item config\config.toml play -Force
 
-    Step 'Making the port menu from your disc'
-    $python = Join-Path $Root 'out\venv\Scripts\python.exe'
-    if (-not (Test-Path $python)) {
-        Run py @('-3', '-m', 'venv', 'out\venv')
-        Run $python @('-m', 'pip', 'install', '--disable-pip-version-check', 'numpy', 'pillow')
+    foreach ($art in @(
+        @('hd.py', 'Making HD textures from your disc (long)'),
+        @('faces.py', 'Making HD portraits'),
+        @('buttons.py', 'Drawing the controller buttons'),
+        @('menu_art.py', 'Making the port menu'),
+        @('movies.py', 'Making HD movies (the longest step)'))) {
+        Step $art[1]
+        $arguments = @("tools\assets\$($art[0])", 'game', 'play')
+        if ($art[0] -ne 'menu_art.py') { $arguments += 'out\work' }
+        Run $python $arguments
     }
-    $env:PYTHONDONTWRITEBYTECODE = '1'
-    Run $python @('tools\assets\menu_art.py', 'game', 'play')
 
     Write-Output 'DONE'
 }

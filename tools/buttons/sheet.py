@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import padart
 import numpy as np
-F='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+F=padart.F
 C, ROW = 96, 96   # HD cell, and the y of the buttons' row
 def canvas(w): return Image.new('RGBA',(w*2,C*2),(0,0,0,0))
 def done(im): return im.resize((im.width//2,C),Image.LANCZOS)
@@ -25,7 +25,7 @@ ART=[(7,inset(padart.face(STYLE,'A',C,C),88)),(8,inset(padart.face(STYLE,'B',C,C
      (10,inset(padart.face(STYLE,'Y',C,C),88)),(11,inset(padart.face(STYLE,'X',C,C),88)),(13,padart.bumper(NAME['LT'],C*2,C,(0.04,0.16,0.96,0.84),STYLE=='keyboard')),(15,padart.bumper(NAME['RT'],C*2,C,(0.04,0.16,0.96,0.84),STYLE=='keyboard')),
      (18,inset(padart.start(STYLE,C,C),82)),(19,padart.bumper(NAME['RB'],C*2,C,(0.04,0.16,0.96,0.84),STYLE=='keyboard'))]
 src,out=sys.argv[1],sys.argv[2]; os.makedirs(out,exist_ok=True)
-files=sorted(glob.glob(src+'/*.dds'))
+files=sorted(glob.glob(src+'/*.png'))
 load=lambda f: Image.open(f).convert('RGBA')
 def a_cell(im): return np.asarray(im.crop((7*C,ROW,8*C,ROW+C)),np.float32)
 cells=[a_cell(load(f)) for f in files]
