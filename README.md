@@ -1,16 +1,61 @@
-# Path of Radiance, native PC port
+<p align="center"><img src="docs/banner.svg" alt="Path of Radiance, native PC port" width="100%"></p>
 
-Builds a PC version of Fire Emblem: Path of Radiance from **your own** disc (USA, GFEE01).
-No game files are included.
+<p align="center">A native Windows build of <b>Fire Emblem: Path of Radiance</b>, made on your PC from <b>your own disc</b>.<br>
+No emulator to configure, and no game files in this repository.</p>
 
-1. Download this repository (keep it in a short folder, such as `C:\por`).
+> **Work in progress.** The game itself builds and runs from this setup. The newer steps that make the
+> HD art, button pictures and menu art are still being tested on Windows. See [Status](#status).
+
+## Features
+
+- **Widescreen**, fullscreen and resolutions up to 4K
+- **Port menu** (F1) styled after the game's own menus: display, graphics, sound and controls
+- **Controller button pictures** for Xbox, PlayStation, Nintendo and keyboard, picked automatically
+- **Button remapping** and hold-to-fast-forward
+- Anti-aliasing and optional screen effects (brightness, color, sharpen, glow, scanlines, color assist)
+- **HD textures, portraits and movies**, upscaled automatically from your disc
+
+The HD art is made by an AI upscaler ([Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)).
+It is not hand-drawn and it is not a texture pack, so expect some softness or odd edges in places.
+
+## What you need
+
+- 64-bit Windows 10 or 11
+- A disc image of the **USA** release (`GFEE01`) that you made from your own copy: `.iso`, `.rvz`, `.ciso` or `.gcm`
+- A graphics card with Vulkan support
+- About 30 GB of free space and an internet connection
+
+## Install
+
+1. Download this repository (**Code > Download ZIP**) and unzip it to a short path such as `C:\por`.
 2. Double-click `setup.cmd`.
-3. Pick your disc file, press Install if tools are missing, then Build, then Play.
+3. Pick your disc image.
+4. Press **Install** if any build tools are missing (Git, Python, FFmpeg, Visual Studio C++ Build Tools).
+5. Press **Build**, then **Play**.
 
-Needs 64-bit Windows 10 or 11, a graphics card with Vulkan, an internet connection and about
-30 GB of free space. Setup makes the HD textures, portraits, movies, button pictures and menu
-from your own disc, so the first build takes a few hours.
+The first build is long, likely **a few hours**: the game's code is translated and compiled on your PC,
+then the HD art is upscaled. Later launches start right away.
 
-Uses Real-ESRGAN (BSD-3), decomp-toolkit, FFmpeg and the DejaVu fonts, downloaded during setup.
+## Status
 
-Non-commercial use only (see `NOTICE`).
+| Part | State |
+| --- | --- |
+| Translate and compile the game | Tested on Windows |
+| Setup window, **Install** button | Not yet tested |
+| HD textures, portraits, movies | Being tested |
+| Button pictures, port menu art | Being tested |
+
+## How it works
+
+The game's PowerPC code is translated to C++ with [NWiiRecomp](https://github.com/BlackLineInteractive/NWiiRecomp)
+and compiled for your PC. Graphics go through [Aurora](https://github.com/encounter/aurora).
+The changes to both are in [`patches/`](patches), and the port's own code is in [`aurora_port/`](aurora_port).
+
+## Credits and license
+
+Built on NWiiRecomp by Volodymyr Vovchok (BlackLine Interactive) and Aurora by Luke Street.
+Setup also downloads [decomp-toolkit](https://github.com/encounter/decomp-toolkit), Real-ESRGAN and the DejaVu fonts.
+
+**Non-commercial use only.** See [`NOTICE`](NOTICE).
+
+Not affiliated with or endorsed by Nintendo or Intelligent Systems.
