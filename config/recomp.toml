@@ -1,0 +1,8 @@
+project_name = "PathOfRadiance"
+input_game_dir = "game"
+output_dir = "export-aurora"
+runtime_source_dir = "NWiiRecomp/nWiiRuntime"
+symbols_csv = "symbols.csv"
+split_output = true
+instructions_per_file = 20000
+sdk_sigdb = "NWiiRecomp/third_party/dolphin-sigdb/totaldb.dsy"

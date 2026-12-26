@@ -1,0 +1,10 @@
+# Path of Radiance runtime profile
+[hle]
+# Use the game's own __OSDispatchInterrupt, so thread switches are locked out
+# during interrupt handlers as on real hardware.
+ext_interrupt_dispatch = 0x8020801C
+# r13 - Reschedule (the OS scheduler lock counter)
+sched_lock_offset = 0x6880
+
+[system]
+platform = "gamecube"
