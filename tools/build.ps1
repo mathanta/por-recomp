@@ -91,6 +91,15 @@ try {
         throw 'This is not the supported disc: Fire Emblem: Path of Radiance, USA (GFEE01).'
     }
 
+    # A finished game is not compiled again unless the port's own files change (handy if a later step fails).
+    $sources = Get-ChildItem aurora_port, patches, config -Recurse -File | Sort-Object FullName
+    $stamp = ($sources | ForEach-Object { (Get-FileHash $_.FullName).Hash }) -join ''
+    $built = Join-Path $Root 'out\built.txt'
+    if ((Test-Path 'play\PathOfRadiance.exe') -and (Test-Path $built) -and ((Get-Content $built) -eq $stamp)) {
+        Write-Output 'The game is already compiled.'
+        $script:Step = 8
+    }
+    else {
     Step 'Downloading the open source parts'
     Get-Source (Join-Path $Root 'NWiiRecomp') 'https://github.com/BlackLineInteractive/NWiiRecomp' '595f176' (Join-Path $Root 'patches\nwiirecomp.patch')
     Get-Source (Join-Path $Root 'aurora.A1tW') 'https://github.com/encounter/aurora' 'f77492f' (Join-Path $Root 'patches\aurora.patch')
@@ -150,6 +159,8 @@ try {
     Copy-Item build\PathOfRadiance.exe play -Force
     Get-ChildItem build -Recurse -Filter *.dll | Copy-Item -Destination play -Force
     Copy-Item config\config.toml play -Force
+        Set-Content $built $stamp
+    }
 
     foreach ($art in @(
         @('hd.py', 'Making HD textures from your disc (long)'),

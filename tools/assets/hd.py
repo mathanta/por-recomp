@@ -38,6 +38,14 @@ for rel, i, name, raw, w, h, fmt, pal in textures(files):
     px = decode(raw, w, h, fmt, pal)
     if px[..., 3].max() == 0:
         continue
+    finished = os.path.join(big, name + '.png')
+    if os.path.exists(finished):  # upscaled by an earlier run that stopped part way
+        try:
+            Image.open(finished).load()
+            todo.append((name, px))
+            continue
+        except OSError:
+            os.remove(finished)
     color = spread(px[..., :3], px[..., 3])
     Image.fromarray(np.pad(color, ((PAD, PAD), (PAD, PAD), (0, 0)), 'edge'), 'RGB').save(os.path.join(low, name + '.png'))
     todo.append((name, px))
