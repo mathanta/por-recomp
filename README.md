@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Path of Radiance, native PC port" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="por-recomp, native PC port" width="100%"></p>
 
 <p align="center">A native Windows build of <b>Fire Emblem: Path of Radiance</b>, made on your PC from <b>your own disc</b>.<br>
 No emulator to configure, and no game files in this repository.</p>
