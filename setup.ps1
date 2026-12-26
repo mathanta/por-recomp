@@ -26,7 +26,7 @@ $script:install = $null
     </DockPanel>
     <TextBlock FontWeight="Bold" Text="3. Build the game"/>
     <Button x:Name="Build" Content="Build" HorizontalAlignment="Left" Padding="24,4" Margin="0,6,0,6"/>
-    <ProgressBar x:Name="Bar" Height="14" Maximum="8"/>
+    <ProgressBar x:Name="Bar" Height="14" Maximum="9"/>
     <DockPanel Margin="0,4,0,16">
       <Button x:Name="ShowLog" DockPanel.Dock="Right" Content="Show log" Padding="8,2" Margin="8,0,0,0"/>
       <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Text="Not started."/>
@@ -48,6 +48,7 @@ function Test-Tools {
     $missing = @()
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $missing += 'Git' }
+    if (-not (Get-Command py -ErrorAction SilentlyContinue)) { $missing += 'Python' }
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     $vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath }
     if (-not $vs) { $missing += 'Visual Studio C++ Build Tools' }
@@ -75,7 +76,7 @@ $ui.Install.Add_Click({
         return
     }
     $accept = '--accept-package-agreements --accept-source-agreements'
-    $command = "winget install -e --id Git.Git $accept; winget install -e --id Microsoft.VisualStudio.2022.BuildTools $accept --override '--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'"
+    $command = "winget install -e --id Git.Git $accept; winget install -e --id Python.Python.3.12 $accept; winget install -e --id Microsoft.VisualStudio.2022.BuildTools $accept --override '--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'"
     $script:install = Start-Process powershell -ArgumentList '-NoProfile', '-Command', "`"$command`"" -PassThru
     Update-Window
 })
@@ -121,7 +122,7 @@ $timer.Add_Tick({
         $ui.Status.Text = $step.Matches[0].Groups[2].Value
     }
     if ($script:build.HasExited) {
-        if ($script:build.ExitCode -eq 0) { $ui.Bar.Value = 8; $ui.Status.Text = 'Built. Press Play.' }
+        if ($script:build.ExitCode -eq 0) { $ui.Bar.Value = 9; $ui.Status.Text = 'Built. Press Play.' }
         else {
             $problem = Select-String -Path $Log -Pattern '^ERROR: (.*)' | Select-Object -Last 1
             $ui.Status.Text = if ($problem) { 'Failed: ' + $problem.Matches[0].Groups[1].Value } else { 'Failed. See the log.' }

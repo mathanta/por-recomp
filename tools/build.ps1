@@ -3,7 +3,7 @@ param([Parameter(Mandatory = $true)][string]$Disc)
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Steps = 8
+$Steps = 9
 $script:Step = 0
 
 function Step($name) { $script:Step++; Write-Output "STEP $($script:Step)/${Steps}: $name" }
@@ -124,6 +124,15 @@ try {
     Copy-Item build\PathOfRadiance.exe play -Force
     Get-ChildItem build -Recurse -Filter *.dll | Copy-Item -Destination play -Force
     Copy-Item config\config.toml play -Force
+
+    Step 'Making the port menu from your disc'
+    $python = Join-Path $Root 'out\venv\Scripts\python.exe'
+    if (-not (Test-Path $python)) {
+        Run py @('-3', '-m', 'venv', 'out\venv')
+        Run $python @('-m', 'pip', 'install', '--disable-pip-version-check', 'numpy', 'pillow')
+    }
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+    Run $python @('tools\assets\menu_art.py', 'game', 'play')
 
     Write-Output 'DONE'
 }
