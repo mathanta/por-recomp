@@ -203,6 +203,18 @@ const uint8_t* movieKey(const uint8_t* p, uint32_t w, uint32_t h) {
     return (const uint8_t*)last.key;
 }
 
+// A movie frame is drawn by mixing brightness (map 0) with two color planes (maps 1
+// and 2). The game has other full-screen grayscale pictures, which must stay as they are.
+bool movieDraw() {
+    const uint32_t stages = ((s.bp[0x00] >> 10) & 15) + 1;
+    uint32_t maps = 0;
+    for (uint32_t i = 0; i < stages && i < 4; ++i) {
+        const uint32_t order = s.bp[0x28 + i / 2] >> (i % 2 * 12);
+        if (order & 0x40) maps |= 1u << (order & 7);
+    }
+    return (maps & 7) == 7;
+}
+
 void emitTextures(Out& o, const Host& host) {
     for (uint32_t m = 0; m < 8; ++m) {
         if (!s.texDirty[m]) continue;
@@ -234,7 +246,7 @@ void emitTextures(Out& o, const Host& host) {
         }
 
         const uint8_t* shown = p;
-        if (g_hdMovies && fmt == 1 && ((w == 640 && h == 480) || (w == 608 && h == 448))) shown = movieKey(p, w, h);
+        if (g_hdMovies && fmt == 1 && ((w == 640 && h == 480) || (w == 608 && h == 448)) && movieDraw()) shown = movieKey(p, w, h);
 
         auto [it, added] = g_texIds.try_emplace({addr, w, h, fmt}, (uint32_t)g_texIds.size() + 1);
         o.cmd(0x0030);
