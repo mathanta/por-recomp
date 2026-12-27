@@ -47,9 +47,6 @@ function Get-ArtTools {
     $python = Join-Path $Root 'out\venv\Scripts\python.exe'
     if (-not (Test-Path $python)) { Run py @('-3', '-m', 'venv', 'out\venv') }
     Run $python @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', 'numpy', 'pillow', 'scipy')
-    foreach ($tool in 'ffmpeg', 'ffprobe') {
-        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool was not found." }
-    }
     $env:POR_UPSCALER = Join-Path $upscaler 'realesrgan-ncnn-vulkan.exe'
     $env:POR_FONT = Join-Path $fonts 'dejavu-fonts-ttf-2.37\ttf\DejaVuSans-Bold.ttf'
     $env:PYTHONDONTWRITEBYTECODE = '1'
@@ -166,8 +163,7 @@ try {
         @('hd.py', 'Making HD textures from your disc (long)'),
         @('faces.py', 'Making HD portraits'),
         @('buttons.py', 'Drawing the controller buttons'),
-        @('menu_art.py', 'Making the port menu'),
-        @('movies.py', 'Making HD movies (the longest step)'))) {
+        @('menu_art.py', 'Making the port menu'))) {
         Step $art[1]
         $arguments = @("tools\assets\$($art[0])", 'game', 'play')
         if ($art[0] -ne 'menu_art.py') { $arguments += 'out\work' }

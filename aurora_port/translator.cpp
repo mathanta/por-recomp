@@ -179,28 +179,24 @@ uint32_t texBytes(uint32_t w, uint32_t h, uint32_t fmt) {
     return ((w + tw - 1) / tw) * ((h + th - 1) / th) * tw * th * bpp / 8;
 }
 
-// A movie's brightness plane: hand the renderer a fresh address for it, with the HD
-// picture to draw there. The same plane asked for again keeps the same address.
+// A movie's brightness plane: hand the renderer a fresh address for it, with its
+// pixels to upscale. The same plane asked for again keeps the same address.
 std::vector<MoviePicture> g_movie;
 const uint8_t* movieKey(const uint8_t* p, uint32_t w, uint32_t h) {
     static uint32_t lastHash = 0;
     static std::vector<uint8_t> plane[4];
     static MoviePicture last;
     static int slot = 0;
-    movie::load();
-    if (movie::table().empty()) return p;
     const uint32_t bytes = texBytes(w, h, 1), hash = hashBytes(p, bytes);
     if (hash != lastHash || !last.key) {
-        const int index = movie::find(movie::signature(p, w, h), w, h);
-        static unsigned asked = 0, found = 0;
-        ++asked, found += index >= 0;
-        if (asked % 150 == 1) por::log::line("[movie] %ux%u: %u of %u frames matched", w, h, found, asked);
-        if (index < 0) return p;
-        auto rgba = movie::picture(index);
-        if (!rgba) return p;
         slot = (slot + 1) % 4;
         plane[slot].assign(p, p + bytes);
-        last = {plane[slot].data(), std::move(rgba), w * 2, h * 2};
+        auto luma = std::make_shared<std::vector<uint8_t>>((size_t)w * h);
+        const uint32_t across = (w + 7) / 8;  // I8 is stored in 8x4 tiles
+        for (uint32_t y = 0; y < h; ++y)
+            for (uint32_t x = 0; x < w; ++x)
+                (*luma)[(size_t)y * w + x] = p[((y / 4) * across + x / 8) * 32 + (y % 4) * 8 + x % 8];
+        last = {plane[slot].data(), std::move(luma), w, h};
         lastHash = hash;
     }
     if (g_movie.empty() || g_movie.back().key != last.key) g_movie.push_back(last);

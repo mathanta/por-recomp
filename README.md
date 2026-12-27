@@ -13,7 +13,8 @@ No emulator to configure, and no game files in this repository.</p>
 - **Controller button pictures** for Xbox, PlayStation, Nintendo and keyboard, picked automatically
 - **Button remapping** and hold-to-fast-forward
 - Anti-aliasing and optional screen effects (brightness, color, sharpen, glow, scanlines, color assist)
-- **HD textures, portraits and movies**, upscaled automatically from your disc
+- **HD textures and portraits**, upscaled automatically from your disc
+- **HD movies**, upscaled on your graphics card while they play
 
 The HD art is made by an AI upscaler ([Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)).
 It is not hand-drawn and it is not a texture pack, so expect some softness or odd edges in places.
@@ -30,7 +31,7 @@ It is not hand-drawn and it is not a texture pack, so expect some softness or od
 1. Download this repository (**Code > Download ZIP**) and unzip it to a short path such as `C:\por`.
 2. Double-click `setup.cmd`.
 3. Pick your disc image.
-4. Press **Install** if any build tools are missing (Git, Python, FFmpeg, Visual Studio C++ Build Tools).
+4. Press **Install** if any build tools are missing (Git, Python, Visual Studio C++ Build Tools).
 5. Press **Build**, then **Play**.
 
 The first build is long, likely **a few hours**: the game's code is translated and compiled on your PC,
@@ -42,7 +43,8 @@ then the HD art is upscaled. Later launches start right away.
 | --- | --- |
 | Translate and compile the game | Tested on Windows |
 | Setup window, **Install** button | Not yet tested |
-| HD textures, portraits, movies | Being tested |
+| HD textures and portraits | Being tested |
+| HD movies | Being tested: may drop frames as a movie starts |
 | Button pictures, port menu art | Being tested |
 
 ## How it works

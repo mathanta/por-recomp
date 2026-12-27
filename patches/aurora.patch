@@ -1,3 +1,26 @@
+diff --git a/include/aurora/texture.hpp b/include/aurora/texture.hpp
+index 6c68778..8fb42bd 100644
+--- a/include/aurora/texture.hpp
++++ b/include/aurora/texture.hpp
+@@ -1,6 +1,8 @@
+ #ifndef AURORA_TEXTURE_HPP
+ #define AURORA_TEXTURE_HPP
+ 
++#include <webgpu/webgpu_cpp.h>
++
+ #include <cstdint>
+ #include <filesystem>
+ #include <optional>
+@@ -85,6 +87,9 @@ ReplacementRegistration register_virtual_replacement(std::string_view path, Virt
+ 
+ ReplacementRegistration register_replacement(ReplacementKey key, RawTextureReplacement replacement,
+                                              ReplacementOptions options = {});
++// por: a width x height RGBA8 replacement that the caller fills on the GPU (storage binding).
++ReplacementRegistration register_storage_replacement(ReplacementKey key, uint32_t width, uint32_t height,
++                                                     wgpu::Texture& texture, ReplacementOptions options = {});
+ void unregister_replacement(const ReplacementRegistration& registration);
+ void unregister_replacements(std::span<const ReplacementRegistration> registrations);
+ void unregister_replacements(const ReplacementGroup& group);
 diff --git a/lib/gfx/resources.hpp b/lib/gfx/resources.hpp
 index 3fdc0ee..16fa6f7 100644
 --- a/lib/gfx/resources.hpp
@@ -12,10 +35,37 @@ index 3fdc0ee..16fa6f7 100644
  
  namespace detail {
 diff --git a/lib/gfx/texture_replacement.cpp b/lib/gfx/texture_replacement.cpp
-index 03dda46..4880b06 100644
+index 03dda46..f121a53 100644
 --- a/lib/gfx/texture_replacement.cpp
 +++ b/lib/gfx/texture_replacement.cpp
-@@ -1162,7 +1162,9 @@ find_replacement_for_key_locked(const ReplacementKey& key) noexcept {
+@@ -50,6 +50,7 @@ enum class EntryKind {
+   Raw,
+   File,
+   Virtual,
++  Storage,  // por: filled on the GPU by the caller
+ };
+ 
+ struct VirtualReadState {
+@@ -76,6 +77,7 @@ struct ReplacementEntry {
+   std::shared_ptr<VirtualReadState> virtualReadState;
+   std::optional<gfx::ConvertedTexture> thumbnail;
+   bool thumbnailIncludesBase = false;
++  gfx::TextureHandle storage;  // por
+ };
+ 
+ enum class Tier {
+@@ -1125,7 +1127,9 @@ gfx::TextureHandle load_entry_handle(const ReplacementKey& key, const Replacemen
+   }
+ 
+   gfx::TextureHandle handle;
+-  if (entry.kind == EntryKind::File || entry.kind == EntryKind::Virtual) {
++  if (entry.kind == EntryKind::Storage) {
++    handle = entry.storage;
++  } else if (entry.kind == EntryKind::File || entry.kind == EntryKind::Virtual) {
+     const auto snapshot = snapshot_entry(key, entry);
+     const auto replacement =
+         entry.kind == EntryKind::File ? load_file_replacement(snapshot) : load_virtual_replacement(snapshot);
+@@ -1162,7 +1166,9 @@ find_replacement_for_key_locked(const ReplacementKey& key) noexcept {
    erase_cache_locked(key);
    if constexpr (gx::texture::AsyncTextureReplacements) {
      // Raw entry data is borrowed, so they must take the synchronous path.
@@ -26,6 +76,46 @@ index 03dda46..4880b06 100644
        gfx::TextureHandle thumbnailHandle;
        Tier tier = Tier::Thumbnail;
        if (entry->thumbnail.has_value() && !is_unsupported_texture_format(entry->thumbnail->format) &&
+@@ -1507,6 +1513,39 @@ ReplacementRegistration register_replacement(ReplacementKey key, RawTextureRepla
+   return registration;
+ }
+ 
++ReplacementRegistration register_storage_replacement(ReplacementKey key, uint32_t width, uint32_t height,
++                                                     wgpu::Texture& texture, ReplacementOptions options) {
++  const wgpu::Extent3D size{.width = width, .height = height, .depthOrArrayLayers = 1};
++  const wgpu::TextureDescriptor descriptor{
++      .label = "por storage replacement",
++      .usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::StorageBinding,
++      .dimension = wgpu::TextureDimension::e2D,
++      .size = size,
++      .format = wgpu::TextureFormat::RGBA8Unorm,
++      .mipLevelCount = 1,
++      .sampleCount = 1,
++  };
++  texture = webgpu::g_device.CreateTexture(&descriptor);
++  auto handle = std::make_shared<gfx::TextureRef>(texture, texture.CreateView(), wgpu::TextureView{}, size,
++                                                  wgpu::TextureFormat::RGBA8Unorm, 1, gfx::InvalidTextureFormat);
++  handle->isReplacement = true;
++
++  std::lock_guard lk(s_registryMutex);
++  ReplacementRegistration registration{.id = s_nextRegistrationId++, .key = key};
++  s_entriesByKey[key].push_back({
++      .id = registration.id,
++      .priority = options.priority,
++      .sequence = s_nextSequence++,
++      .kind = EntryKind::Storage,
++      .width = width,
++      .height = height,
++      .storage = std::move(handle),
++  });
++  erase_cache_locked(key);
++  gx::clear_static_texture_cache();
++  return registration;
++}
++
+ void unregister_replacement(const ReplacementRegistration& registration) {
+   if (registration.id == 0) {
+     return;
 diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
 index 97f886f..57fd3ed 100644
 --- a/lib/webgpu/gpu.cpp

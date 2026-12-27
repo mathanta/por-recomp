@@ -49,7 +49,6 @@ function Test-Tools {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $missing += 'Git' }
     if (-not (Get-Command py -ErrorAction SilentlyContinue)) { $missing += 'Python' }
-    if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { $missing += 'FFmpeg' }
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     $vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath }
     if (-not $vs) { $missing += 'Visual Studio C++ Build Tools' }
@@ -77,7 +76,7 @@ $ui.Install.Add_Click({
         return
     }
     $accept = '--accept-package-agreements --accept-source-agreements'
-    $command = "winget install -e --id Git.Git $accept; winget install -e --id Gyan.FFmpeg $accept; winget install -e --id Python.Python.3.12 $accept; winget install -e --id Microsoft.VisualStudio.2022.BuildTools $accept --override '--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'"
+    $command = "winget install -e --id Git.Git $accept; winget install -e --id Python.Python.3.12 $accept; winget install -e --id Microsoft.VisualStudio.2022.BuildTools $accept --override '--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'"
     $script:install = Start-Process powershell -ArgumentList '-NoProfile', '-Command', "`"$command`"" -PassThru
     Update-Window
 })

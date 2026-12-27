@@ -28,9 +28,13 @@ def spread(rgb, alpha):
     return fill.astype(np.uint8)
 
 todo, seen = [], set()
+# The guide's button pictures. The disc holds copies of them in other files too, and an HD
+# copy of any would be drawn instead of the controller's button.
+buttons = {raw for rel, i, name, raw, *_ in textures(files) if rel == 'window/ctrlinfo.cms' and i in (4, 5, 6)}
 for rel, i, name, raw, w, h, fmt, pal in textures(files):
-    button = rel == 'window/ctrlinfo.cms' and i in (4, 5, 6)  # buttons.py draws these
-    if name in seen or min(w, h) < 8 or rel.startswith('Face/') or button:
+    if name in seen or min(w, h) < 8 or raw in buttons:  # buttons.py draws these
+        continue
+    if rel.startswith('Face/') and (w, h) != (64, 64):  # faces.py does the big ones; the small ones are done here
         continue
     seen.add(name)
     if os.path.exists(os.path.join(out, name + '.png')):

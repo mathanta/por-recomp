@@ -62,6 +62,9 @@ def main(files):
             ims=[(w,h,off,pal,d) for i,w,h,f,off,pal,d in images(path) if f==9 and pal]
             big=[m for m in ims if m[0]>=128 and m[1]>=96]
             if not big: stats['no portrait']+=1; continue
+            for ow,oh,ooff,opal,od in big[1:]:  # further portraits in the same file have no frames to join
+                other,oraw=decode(od,ooff,ow,oh,opal)
+                Image.fromarray(render(other),'RGBA').save(OUT+f"tex1_{ow}x{oh}_{xxh64(oraw):016x}_$_9.png")
             w,h,off,pal,d=big[0]; base,raw=decode(d,off,w,h,pal); bname=f"tex1_{w}x{h}_{xxh64(raw):016x}_$_9.png"
             lab,_=ndimage.label(base[...,3]==0)
             holes=[s for s in ndimage.find_objects(lab) if s[0].start>0 and s[1].start>0 and s[0].stop<h and s[1].stop<w

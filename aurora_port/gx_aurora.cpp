@@ -27,6 +27,7 @@ namespace aurora::webgpu { extern float g_barPicture; }
 #include <iostream>
 #include <mutex>
 #include <vector>
+#include "movie_up.h"
 
 using namespace nwii::runtime;
 
@@ -231,22 +232,6 @@ void translator_thread() {
     }
 }
 
-// Points the renderer at a movie frame's HD picture. Done on the drawing thread;
-// the last few stay registered while queued frames may still use them.
-void showMovie(const por::MoviePicture& picture) {
-    static std::deque<std::pair<aurora::texture::ReplacementRegistration, por::MoviePicture>> shown;
-    if (!shown.empty() && shown.back().second.rgba == picture.rgba) return;
-    while (shown.size() >= 3) {
-        aurora::texture::unregister_replacement(shown.front().first);
-        shown.pop_front();
-    }
-    const auto registration = aurora::texture::register_replacement(
-        aurora::texture::TexturePointerKey{picture.key},
-        {.bytes = *picture.rgba, .width = picture.w, .height = picture.h, .gxFormat = GX_TF_RGBA8_PC, .label = "movie"},
-        {.priority = 10});
-    shown.emplace_back(registration, picture);
-}
-
 }  // namespace
 
 // Main thread: draws one finished frame, if any.
@@ -274,7 +259,8 @@ void ProcessGXFifo() {
     const auto r0 = std::chrono::steady_clock::now();
     aurora::webgpu::g_barPicture = frame.backdrop ? 1.0f / por::g_stretch.load() : 0.0f;
     if (aurora_begin_frame()) {
-        for (const auto& picture : frame.movie) showMovie(picture);
+        por::warmMovie();
+        for (const auto& picture : frame.movie) por::showMovie(picture);
         aurora::gx::fifo::write_data(frame.fifo.data(), (uint32_t)frame.fifo.size());
         aurora::gx::fifo::drain();
         por::menu::draw();
