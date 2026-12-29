@@ -21,12 +21,12 @@ It is not hand-drawn and it is not a texture pack, so expect some softness or od
 
 ## What you need
 
-- 64-bit Windows 10 or 11
+- 64-bit Windows 10 or 11, or 64-bit Linux (see below)
 - A disc image of the **USA** release (`GFEE01`) that you made from your own copy: `.iso`, `.rvz`, `.ciso` or `.gcm`
 - A graphics card with Vulkan support
 - About 30 GB of free space and an internet connection
 
-## Install
+## Install on Windows
 
 1. Download this repository (**Code > Download ZIP**) and unzip it to a short path such as `C:\por`.
 2. Double-click `setup.cmd`.
@@ -36,6 +36,15 @@ It is not hand-drawn and it is not a texture pack, so expect some softness or od
 
 The first build is long, likely **a few hours**: the game's code is translated and compiled on your PC,
 then the HD art is upscaled. Later launches start right away.
+
+## Install on Linux
+
+1. Download and unzip this repository.
+2. In that folder, run `./setup.sh` (or `sh setup.sh`). If it says Tk is missing, install the package it names.
+3. Press **Install** if build tools are missing. **GCC 14 or newer** is required.
+4. Pick your disc image, press **Build**, then **Play**.
+
+Linux support is new. The build was tested from a clean Ubuntu 24.04 system, and the game was run through its opening movie.
 
 ## Status
 

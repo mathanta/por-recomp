@@ -3,7 +3,7 @@
 Only listed kinds of text file are allowed, so a new kind is refused until someone looks at it."""
 import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ALLOWED = {'.cpp', '.h', '.py', '.md', '.txt', '.patch', '.toml', '.cmd', '.ps1', '.svg'}
+ALLOWED = {'.cpp', '.h', '.py', '.md', '.txt', '.patch', '.toml', '.cmd', '.ps1', '.svg', '.sh'}
 NAMES = {'.gitignore', '.gitattributes', 'LICENSE', 'NOTICE'}
 bad = []
 for p in ROOT.rglob('*'):
